@@ -1,0 +1,1991 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="二次元治愈清新风动态个人作品集官网，包含 Canvas 粒子背景、视频开场、作品预览与响应式交互。" />
+    <title>星织作品集 | 动态个人官网</title>
+    <style>
+      /*
+        单文件说明：
+        1. 本页面无外部 CSS/JS/CDN 依赖，适合直接双击打开。
+        2. Tailwind 通常需要构建或 CDN；为满足“禁止外部资源链接”，这里使用内置工具化 CSS 与组件样式实现同类布局效果。
+        3. 开场视频引用本地随站点发布的 assets/hero-video.mp4；若换视频，请替换该文件。
+      */
+
+      :root {
+        color-scheme: light;
+        --bg: #fff7fb;
+        --bg-2: #f4fbff;
+        --ink: #25313d;
+        --ink-soft: #66758a;
+        --card: rgba(255, 255, 255, 0.68);
+        --card-strong: rgba(255, 255, 255, 0.9);
+        --line: rgba(69, 92, 114, 0.16);
+        --shadow: 0 24px 80px rgba(95, 115, 138, 0.18);
+        --pink: #ff9fca;
+        --peach: #ffc6a8;
+        --mint: #91e5c7;
+        --sky: #91d8ff;
+        --violet: #c9b6ff;
+        --lemon: #ffe38f;
+        --radius: 28px;
+        --ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --mouse-x: 50%;
+        --mouse-y: 50%;
+      }
+
+      body.dark {
+        color-scheme: dark;
+        --bg: #101216;
+        --bg-2: #171b22;
+        --ink: #eef3f8;
+        --ink-soft: #a5afbd;
+        --card: rgba(23, 27, 34, 0.72);
+        --card-strong: rgba(30, 35, 45, 0.92);
+        --line: rgba(232, 240, 255, 0.16);
+        --shadow: 0 24px 80px rgba(0, 0, 0, 0.36);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        overflow-x: hidden;
+        background:
+          radial-gradient(circle at var(--mouse-x) var(--mouse-y), rgba(255, 159, 202, 0.22), transparent 22rem),
+          radial-gradient(circle at 12% 12%, rgba(145, 216, 255, 0.3), transparent 28rem),
+          radial-gradient(circle at 88% 8%, rgba(145, 229, 199, 0.22), transparent 28rem),
+          linear-gradient(135deg, var(--bg) 0%, var(--bg-2) 100%);
+        color: var(--ink);
+        font-family:
+          Inter,
+          "SF Pro Display",
+          "Microsoft YaHei",
+          "PingFang SC",
+          system-ui,
+          sans-serif;
+        line-height: 1.7;
+        transition:
+          background 420ms ease,
+          color 420ms ease;
+      }
+
+      body::before {
+        position: fixed;
+        inset: 0;
+        z-index: -3;
+        pointer-events: none;
+        content: "";
+        opacity: 0.46;
+        background-image:
+          linear-gradient(rgba(127, 149, 174, 0.1) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(127, 149, 174, 0.08) 1px, transparent 1px);
+        background-size: 34px 34px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 92%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .particle-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      .cursor-glow {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 30;
+        width: 260px;
+        height: 260px;
+        border-radius: 999px;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(-50%, -50%, 0);
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.58), rgba(255, 159, 202, 0.22) 32%, transparent 68%);
+        mix-blend-mode: screen;
+        filter: blur(2px);
+        transition: opacity 220ms ease;
+      }
+
+      .scroll-progress {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 80;
+        width: 100%;
+        height: 3px;
+        background: linear-gradient(90deg, var(--pink), var(--sky), var(--mint), var(--lemon));
+        transform: scaleX(0);
+        transform-origin: left;
+      }
+
+      .site-header {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        z-index: 70;
+        display: flex;
+        width: min(1180px, calc(100% - 28px));
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.48);
+        box-shadow: 0 18px 50px rgba(75, 91, 113, 0.14);
+        backdrop-filter: blur(22px) saturate(145%);
+        transform: translateX(-50%);
+        transition:
+          padding 260ms var(--ease),
+          background 260ms var(--ease),
+          box-shadow 260ms var(--ease);
+      }
+
+      body.dark .site-header {
+        background: rgba(20, 24, 32, 0.64);
+      }
+
+      .site-header.is-scrolled {
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 18px 60px rgba(55, 70, 90, 0.22);
+      }
+
+      body.dark .site-header.is-scrolled {
+        background: rgba(20, 24, 32, 0.82);
+      }
+
+      .logo {
+        display: inline-flex;
+        min-width: 160px;
+        align-items: center;
+        gap: 10px;
+        padding-left: 10px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+      }
+
+      .logo-mark {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--pink), var(--sky));
+        color: #fff;
+        box-shadow: 0 10px 24px rgba(255, 159, 202, 0.34);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 0;
+      }
+
+      .nav-links a {
+        padding: 9px 13px;
+        border-radius: 999px;
+        color: var(--ink-soft);
+        font-size: 0.94rem;
+        font-weight: 800;
+        white-space: nowrap;
+        transition:
+          color 180ms ease,
+          background 180ms ease,
+          transform 180ms ease;
+      }
+
+      .nav-links a:hover,
+      .nav-links a.is-active {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.58);
+        transform: translateY(-1px);
+      }
+
+      body.dark .nav-links a:hover,
+      body.dark .nav-links a.is-active {
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .icon-btn {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: 0 8px 24px rgba(83, 105, 130, 0.12);
+        transition:
+          transform 180ms var(--ease),
+          background 180ms ease;
+      }
+
+      .icon-btn:hover {
+        background: var(--card-strong);
+        transform: translateY(-2px) scale(1.03);
+      }
+
+      .section {
+        position: relative;
+        padding: 110px max(22px, calc((100vw - 1180px) / 2));
+      }
+
+      .hero {
+        position: relative;
+        display: grid;
+        min-height: 100svh;
+        overflow: hidden;
+        align-items: center;
+        padding: 124px max(22px, calc((100vw - 1180px) / 2)) 74px;
+        isolation: isolate;
+      }
+
+      .hero-video {
+        position: absolute;
+        inset: 0;
+        z-index: -4;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(1.12) contrast(1.03);
+        transform: scale(1.02);
+      }
+
+      .hero-fallback {
+        position: absolute;
+        inset: 0;
+        z-index: -5;
+        background:
+          radial-gradient(circle at 72% 34%, rgba(255, 159, 202, 0.42), transparent 22rem),
+          radial-gradient(circle at 28% 62%, rgba(145, 216, 255, 0.4), transparent 24rem),
+          linear-gradient(135deg, #fff4fb, #eefbff 58%, #f4fff9);
+      }
+
+      .hero::after {
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        content: "";
+        background:
+          linear-gradient(90deg, rgba(255, 247, 251, 0.92) 0%, rgba(255, 247, 251, 0.76) 35%, rgba(255, 247, 251, 0.28) 68%, rgba(255, 247, 251, 0.52) 100%),
+          linear-gradient(180deg, rgba(255, 247, 251, 0.1), rgba(255, 247, 251, 0.82));
+      }
+
+      body.dark .hero::after {
+        background:
+          linear-gradient(90deg, rgba(10, 12, 16, 0.88), rgba(10, 12, 16, 0.62) 44%, rgba(10, 12, 16, 0.18) 100%),
+          linear-gradient(180deg, rgba(10, 12, 16, 0.08), rgba(10, 12, 16, 0.86));
+      }
+
+      .hero-content {
+        width: min(720px, 100%);
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 18px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink-soft);
+        font-size: 0.82rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        backdrop-filter: blur(16px);
+      }
+
+      .eyebrow::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--mint);
+        box-shadow: 0 0 18px var(--mint);
+        content: "";
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      .hero h1 {
+        max-width: 9.6ch;
+        margin-bottom: 24px;
+        font-size: clamp(4.2rem, 11vw, 9.4rem);
+        line-height: 0.86;
+        letter-spacing: 0;
+      }
+
+      .gradient-text {
+        background: linear-gradient(110deg, var(--ink), var(--pink), var(--sky), var(--mint));
+        background-size: 220% 220%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: gradientFlow 7s ease-in-out infinite;
+      }
+
+      @keyframes gradientFlow {
+        0%,
+        100% {
+          background-position: 0% 50%;
+        }
+
+        50% {
+          background-position: 100% 50%;
+        }
+      }
+
+      .hero-copy {
+        width: min(610px, 100%);
+        margin-bottom: 30px;
+        color: var(--ink-soft);
+        font-size: clamp(1.08rem, 2vw, 1.34rem);
+        font-weight: 700;
+      }
+
+      .hero-actions,
+      .contact-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .btn {
+        display: inline-flex;
+        min-height: 50px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px 20px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: 0 16px 38px rgba(82, 104, 130, 0.16);
+        font-weight: 900;
+        transition:
+          transform 180ms var(--ease),
+          box-shadow 180ms var(--ease),
+          background 180ms ease;
+      }
+
+      .btn:hover {
+        background: var(--card-strong);
+        box-shadow: 0 22px 54px rgba(82, 104, 130, 0.22);
+        transform: translateY(-3px);
+      }
+
+      .btn.primary {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--pink), var(--sky));
+        color: #fff;
+      }
+
+      .hero-panel {
+        display: grid;
+        width: min(940px, 100%);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 54px;
+      }
+
+      .stat-card {
+        overflow: hidden;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: var(--card);
+        box-shadow: 0 16px 46px rgba(82, 104, 130, 0.12);
+        backdrop-filter: blur(18px) saturate(130%);
+      }
+
+      .stat-number {
+        display: block;
+        margin-bottom: 6px;
+        font-size: clamp(2rem, 4vw, 3rem);
+        font-weight: 950;
+        line-height: 1;
+      }
+
+      .stat-card p {
+        margin: 0;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .scroll-cue {
+        position: absolute;
+        right: max(22px, calc((100vw - 1180px) / 2));
+        bottom: 34px;
+        display: grid;
+        width: 48px;
+        height: 78px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink-soft);
+        backdrop-filter: blur(18px);
+      }
+
+      .scroll-cue span {
+        display: block;
+        width: 6px;
+        height: 16px;
+        border-radius: 999px;
+        background: currentColor;
+        animation: scrollDot 1.8s var(--ease) infinite;
+      }
+
+      @keyframes scrollDot {
+        0%,
+        100% {
+          opacity: 0.3;
+          transform: translateY(-12px);
+        }
+
+        50% {
+          opacity: 1;
+          transform: translateY(12px);
+        }
+      }
+
+      .section-head {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 38px;
+      }
+
+      .kicker {
+        margin: 0 0 10px;
+        color: var(--ink-soft);
+        font-size: 0.82rem;
+        font-weight: 950;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      h2 {
+        max-width: 760px;
+        margin-bottom: 0;
+        font-size: clamp(2.3rem, 5vw, 5rem);
+        line-height: 0.98;
+        letter-spacing: 0;
+      }
+
+      .section-note {
+        max-width: 420px;
+        margin: 0;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .about-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 18px;
+      }
+
+      .glass-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(22px) saturate(135%);
+      }
+
+      .glass-card::before {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        content: "";
+        opacity: 0;
+        background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), rgba(255, 255, 255, 0.55), transparent 16rem);
+        transition: opacity 180ms ease;
+      }
+
+      .glass-card:hover::before {
+        opacity: 1;
+      }
+
+      .bio-card {
+        padding: 34px;
+      }
+
+      .bio-card h3 {
+        margin-bottom: 16px;
+        font-size: clamp(1.6rem, 3vw, 2.2rem);
+      }
+
+      .bio-card p {
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .bio-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 26px;
+      }
+
+      .bio-tags span,
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.46);
+        color: var(--ink-soft);
+        font-size: 0.86rem;
+        font-weight: 900;
+      }
+
+      body.dark .bio-tags span,
+      body.dark .chip {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .orbit-card {
+        min-height: 460px;
+        padding: 24px;
+      }
+
+      .orbit-stage {
+        position: relative;
+        height: 100%;
+        min-height: 410px;
+        border-radius: 24px;
+        background:
+          radial-gradient(circle at 48% 45%, rgba(255, 255, 255, 0.86), transparent 8rem),
+          radial-gradient(circle at 22% 24%, rgba(255, 159, 202, 0.32), transparent 12rem),
+          radial-gradient(circle at 78% 70%, rgba(145, 216, 255, 0.34), transparent 14rem),
+          linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12));
+      }
+
+      .avatar-planet {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: min(230px, 52vw);
+        aspect-ratio: 1;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 50% 30%, #fff 0 13%, transparent 14%),
+          radial-gradient(circle at 42% 52%, #26313e 0 2.4%, transparent 2.8%),
+          radial-gradient(circle at 58% 52%, #26313e 0 2.4%, transparent 2.8%),
+          radial-gradient(circle at 50% 61%, #ff8fbf 0 8%, transparent 8.4%),
+          radial-gradient(circle at 50% 46%, #ffe4d6 0 28%, transparent 28.5%),
+          radial-gradient(circle at 50% 38%, #6c526d 0 38%, transparent 38.5%),
+          linear-gradient(135deg, #ffc6df, #a7e4ff 70%, #e1ffd9);
+        box-shadow:
+          inset 0 0 40px rgba(255, 255, 255, 0.48),
+          0 24px 72px rgba(255, 159, 202, 0.32);
+        transform: translate(-50%, -50%);
+      }
+
+      .avatar-planet::before,
+      .avatar-planet::after {
+        position: absolute;
+        content: "";
+      }
+
+      .avatar-planet::before {
+        inset: 12%;
+        border: 2px dashed rgba(255, 255, 255, 0.7);
+        border-radius: 50%;
+        animation: spin 16s linear infinite;
+      }
+
+      .avatar-planet::after {
+        left: 50%;
+        top: 66%;
+        width: 42%;
+        height: 8%;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        transform: translateX(-50%);
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .floating-note {
+        position: absolute;
+        max-width: 180px;
+        padding: 14px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.74);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.62);
+        color: #344252;
+        box-shadow: 0 12px 32px rgba(82, 104, 130, 0.14);
+        font-weight: 900;
+        backdrop-filter: blur(14px);
+        animation: floatY 5s ease-in-out infinite;
+      }
+
+      .floating-note:nth-child(2) {
+        left: 7%;
+        top: 10%;
+      }
+
+      .floating-note:nth-child(3) {
+        right: 8%;
+        top: 18%;
+        animation-delay: -1.2s;
+      }
+
+      .floating-note:nth-child(4) {
+        left: 9%;
+        bottom: 12%;
+        animation-delay: -2s;
+      }
+
+      .floating-note:nth-child(5) {
+        right: 10%;
+        bottom: 10%;
+        animation-delay: -3s;
+      }
+
+      @keyframes floatY {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+
+        50% {
+          transform: translateY(-16px);
+        }
+      }
+
+      .carousel-shell {
+        position: relative;
+      }
+
+      .carousel-controls {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .work-rail {
+        display: grid;
+        grid-auto-columns: minmax(300px, 36%);
+        grid-auto-flow: column;
+        gap: 18px;
+        overflow-x: auto;
+        padding: 8px 2px 28px;
+        scroll-behavior: smooth;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+      }
+
+      .work-rail::-webkit-scrollbar {
+        display: none;
+      }
+
+      .work-card {
+        position: relative;
+        min-height: 520px;
+        overflow: hidden;
+        scroll-snap-align: start;
+        transition:
+          transform 280ms var(--ease),
+          box-shadow 280ms var(--ease),
+          border-color 280ms ease;
+      }
+
+      .work-card:hover {
+        border-color: rgba(255, 159, 202, 0.48);
+        box-shadow: 0 34px 100px rgba(145, 216, 255, 0.26);
+        transform: translateY(-10px);
+      }
+
+      .work-thumb {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 310px;
+        overflow: hidden;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: transparent;
+      }
+
+      .work-thumb svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transition:
+          transform 500ms var(--ease),
+          filter 500ms var(--ease);
+      }
+
+      .work-card:hover .work-thumb svg {
+        filter: drop-shadow(0 0 28px rgba(255, 159, 202, 0.58));
+        transform: scale(1.07);
+      }
+
+      .work-body {
+        padding: 24px;
+      }
+
+      .work-body h3 {
+        margin-bottom: 10px;
+        font-size: 1.46rem;
+      }
+
+      .work-body p {
+        margin-bottom: 18px;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .characters-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .character-card {
+        min-height: 420px;
+        padding: 24px;
+        transition:
+          transform 280ms var(--ease),
+          box-shadow 280ms var(--ease);
+      }
+
+      .character-card:hover {
+        box-shadow: 0 34px 90px rgba(255, 159, 202, 0.2);
+        transform: translateY(-8px);
+      }
+
+      .character-figure {
+        position: relative;
+        height: 230px;
+        margin-bottom: 22px;
+        border-radius: 24px;
+        background:
+          radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.92), transparent 5rem),
+          linear-gradient(135deg, var(--pink), var(--sky));
+        overflow: hidden;
+      }
+
+      .character-figure::before {
+        position: absolute;
+        left: 50%;
+        bottom: -18px;
+        width: 128px;
+        height: 178px;
+        border-radius: 46% 46% 30% 30%;
+        background:
+          radial-gradient(circle at 38% 36%, #2a3340 0 4px, transparent 5px),
+          radial-gradient(circle at 62% 36%, #2a3340 0 4px, transparent 5px),
+          radial-gradient(circle at 50% 50%, #ff8fbf 0 10px, transparent 11px),
+          radial-gradient(circle at 50% 32%, #ffe3d3 0 54px, transparent 55px),
+          linear-gradient(180deg, #7c6a9e 0 52%, #fff 53% 100%);
+        box-shadow: 0 18px 40px rgba(53, 68, 84, 0.24);
+        content: "";
+        transform: translateX(-50%);
+      }
+
+      .character-figure::after {
+        position: absolute;
+        inset: 22px;
+        border: 1px dashed rgba(255, 255, 255, 0.68);
+        border-radius: 22px;
+        content: "";
+      }
+
+      .character-card:nth-child(2) .character-figure {
+        background:
+          radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.92), transparent 5rem),
+          linear-gradient(135deg, var(--mint), var(--lemon));
+      }
+
+      .character-card:nth-child(3) .character-figure {
+        background:
+          radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.92), transparent 5rem),
+          linear-gradient(135deg, var(--violet), var(--peach));
+      }
+
+      .skills-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 18px;
+      }
+
+      .skill-card {
+        padding: 28px;
+      }
+
+      .skill-list {
+        display: grid;
+        gap: 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .skill-item {
+        display: grid;
+        gap: 8px;
+      }
+
+      .skill-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        font-weight: 900;
+      }
+
+      .progress-track {
+        height: 13px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(127, 149, 174, 0.13);
+      }
+
+      .progress-bar {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--pink), var(--sky), var(--mint));
+        transition: width 1200ms var(--ease);
+      }
+
+      .timeline-card {
+        padding: 28px;
+      }
+
+      .timeline {
+        display: grid;
+        gap: 16px;
+      }
+
+      .timeline article {
+        display: grid;
+        grid-template-columns: 86px minmax(0, 1fr);
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .timeline article:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+      }
+
+      .timeline time {
+        color: var(--pink);
+        font-size: 1.1rem;
+        font-weight: 950;
+      }
+
+      .timeline h3 {
+        margin-bottom: 6px;
+      }
+
+      .timeline p {
+        margin-bottom: 0;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .contact-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 18px;
+      }
+
+      .contact-card {
+        padding: 32px;
+      }
+
+      .contact-card p {
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .contact-form {
+        display: grid;
+        gap: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+      }
+
+      .field span {
+        color: var(--ink-soft);
+        font-size: 0.9rem;
+        font-weight: 900;
+      }
+
+      .field input,
+      .field textarea {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        outline: 0;
+        background: rgba(255, 255, 255, 0.54);
+        color: var(--ink);
+        padding: 13px 15px;
+        resize: vertical;
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          background 180ms ease;
+      }
+
+      body.dark .field input,
+      body.dark .field textarea {
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .field input:focus,
+      .field textarea:focus {
+        border-color: rgba(255, 159, 202, 0.74);
+        box-shadow: 0 0 0 4px rgba(255, 159, 202, 0.14);
+        background: var(--card-strong);
+      }
+
+      .form-status {
+        min-height: 1.5em;
+        margin: 0;
+        color: var(--pink);
+        font-weight: 900;
+      }
+
+      .site-footer {
+        padding: 42px max(22px, calc((100vw - 1180px) / 2));
+        border-top: 1px solid var(--line);
+        color: var(--ink-soft);
+      }
+
+      .footer-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .back-top {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 75;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(12px);
+        transition:
+          opacity 200ms ease,
+          transform 200ms var(--ease);
+      }
+
+      .back-top.is-visible {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+
+      .preview-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        padding: 22px;
+        opacity: 0;
+        pointer-events: none;
+        background: rgba(10, 12, 16, 0.62);
+        backdrop-filter: blur(18px);
+        transition: opacity 220ms ease;
+      }
+
+      .preview-modal.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .modal-panel {
+        width: min(920px, 100%);
+        max-height: min(82vh, 820px);
+        overflow: auto;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 32px;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 40px 120px rgba(0, 0, 0, 0.34);
+        transform: translateY(20px) scale(0.96);
+        transition: transform 260ms var(--ease);
+      }
+
+      body.dark .modal-panel {
+        background: rgba(24, 28, 36, 0.94);
+      }
+
+      .preview-modal.is-open .modal-panel {
+        transform: translateY(0) scale(1);
+      }
+
+      .modal-visual {
+        height: min(52vh, 520px);
+        overflow: hidden;
+        border-radius: 32px 32px 0 0;
+        background: #f7f4ff;
+      }
+
+      .modal-visual svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .modal-copy {
+        padding: 24px;
+      }
+
+      .modal-copy p {
+        margin-bottom: 0;
+        color: var(--ink-soft);
+        font-weight: 700;
+      }
+
+      .modal-close {
+        position: fixed;
+        right: max(20px, calc((100vw - 920px) / 2));
+        top: 20px;
+        z-index: 101;
+      }
+
+      [data-reveal] {
+        opacity: 0;
+        transform: translateY(34px);
+        transition:
+          opacity 760ms var(--ease),
+          transform 760ms var(--ease);
+      }
+
+      [data-reveal].is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @media (max-width: 980px) {
+        .site-header {
+          align-items: stretch;
+          border-radius: 28px;
+        }
+
+        .logo {
+          min-width: auto;
+        }
+
+        .logo span:last-child {
+          display: none;
+        }
+
+        .nav-links {
+          justify-content: flex-start;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .nav-links::-webkit-scrollbar {
+          display: none;
+        }
+
+        .hero-panel,
+        .about-grid,
+        .skills-grid,
+        .contact-wrap,
+        .characters-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .work-rail {
+          grid-auto-columns: minmax(284px, 82%);
+        }
+      }
+
+      @media (max-width: 640px) {
+        .site-header {
+          top: 10px;
+          width: calc(100% - 20px);
+          padding: 8px;
+        }
+
+        .nav-links a {
+          padding: 8px 10px;
+          font-size: 0.86rem;
+        }
+
+        .header-actions {
+          gap: 6px;
+        }
+
+        .icon-btn {
+          width: 38px;
+          height: 38px;
+        }
+
+        .hero {
+          padding-top: 124px;
+        }
+
+        .hero h1 {
+          font-size: clamp(3.6rem, 21vw, 5.4rem);
+        }
+
+        .hero-panel {
+          margin-top: 38px;
+        }
+
+        .section {
+          padding-top: 84px;
+          padding-bottom: 84px;
+        }
+
+        .section-head {
+          display: block;
+        }
+
+        .section-note {
+          margin-top: 14px;
+        }
+
+        .btn {
+          width: 100%;
+        }
+
+        .scroll-cue {
+          display: none;
+        }
+
+        .bio-card,
+        .skill-card,
+        .timeline-card,
+        .contact-card {
+          padding: 24px;
+        }
+
+        .timeline article {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+
+        .footer-inner {
+          display: grid;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.001ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas class="particle-canvas" id="particleCanvas" aria-hidden="true"></canvas>
+    <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+    <header class="site-header" id="siteHeader">
+      <a class="logo" href="#home" aria-label="回到首页">
+        <span class="logo-mark">✦</span>
+        <span>Hikari Portfolio</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#home">首页</a>
+        <a href="#about">简介</a>
+        <a href="#works">作品</a>
+        <a href="#characters">角色</a>
+        <a href="#skills">技能</a>
+        <a href="#contact">联系</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" id="videoToggle" type="button" aria-label="暂停或播放开场视频">⏯</button>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式">◐</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="home">
+        <div class="hero-fallback" aria-hidden="true"></div>
+        <!-- VIDEO_SRC：替换 assets/hero-video.mp4 即可换成你的开场视频。 -->
+        <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="metadata">
+          <source
+            src="assets/hero-video.mp4"
+            type="video/mp4"
+          />
+          你的浏览器不支持视频播放。
+        </video>
+
+        <div class="hero-content" data-parallax="-0.08">
+          <p class="eyebrow">Anime / Canvas / Personal Works</p>
+          <h1><span class="gradient-text">星织</span><br />作品集</h1>
+          <p class="hero-copy">
+            用柔和光影、流动粒子和清爽交互，呈现一个二次元治愈清新风的个人作品集。这里预留了作品卡片、角色展示、技能条和联系表单，后续可快速替换成真实内容。
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#works">查看作品 ↘</a>
+            <a class="btn" href="#contact">预约合作 ✉</a>
+          </div>
+          <div class="hero-panel" aria-label="关键数据">
+            <article class="stat-card" data-reveal>
+              <span class="stat-number" data-count="4">0</span>
+              <p>预留作品位</p>
+            </article>
+            <article class="stat-card" data-reveal>
+              <span class="stat-number" data-count="96">0</span>
+              <p>动效流畅度目标</p>
+            </article>
+            <article class="stat-card" data-reveal>
+              <span class="stat-number" data-count="6">0</span>
+              <p>核心交互模块</p>
+            </article>
+          </div>
+        </div>
+        <a class="scroll-cue" href="#about" aria-label="向下滚动"><span></span></a>
+      </section>
+
+      <section class="section" id="about">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="kicker">Profile</p>
+            <h2>一个带着光感与节奏的个人主页。</h2>
+          </div>
+          <p class="section-note">
+            页面选择“治愈清新二次元”方向，搭配马卡龙配色与轻玻璃质感，同时保留深色模式用于极简高级黑灰氛围。
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="glass-card bio-card" data-reveal data-parallax="0.04">
+            <h3>你好，我是星织。</h3>
+            <p>
+              我擅长把视觉表达、前端实现和动态交互整合到一个完整体验里。这个模板适合个人简历、插画作品、视频作品集、设计师主页或 AI 创作展示页。
+            </p>
+            <p>
+              所有样式与脚本都写在当前 HTML 中，便于复制、改文案、替换视频和扩展作品数量。
+            </p>
+            <div class="bio-tags">
+              <span>Canvas 粒子</span>
+              <span>滚动视差</span>
+              <span>移动端手势</span>
+              <span>作品弹窗</span>
+              <span>暗色模式</span>
+            </div>
+          </article>
+
+          <article class="glass-card orbit-card" data-reveal data-parallax="-0.03" aria-label="动态视觉装饰">
+            <div class="orbit-stage">
+              <div class="avatar-planet" aria-hidden="true"></div>
+              <div class="floating-note">轻盈但不空</div>
+              <div class="floating-note">动态但不卡</div>
+              <div class="floating-note">适配手机</div>
+              <div class="floating-note">预留作品位</div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="works">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="kicker">Works Carousel</p>
+            <h2>作品展示位，可点击放大预览。</h2>
+          </div>
+          <p class="section-note">
+            下面的卡片是内联 SVG 占位图，不依赖外链。替换真实作品时，把每张卡片里的 SVG 或文案换掉即可。
+          </p>
+        </div>
+
+        <div class="carousel-shell" data-reveal>
+          <div class="carousel-controls">
+            <button class="icon-btn" id="prevWork" type="button" aria-label="上一组作品">←</button>
+            <button class="icon-btn" id="nextWork" type="button" aria-label="下一组作品">→</button>
+          </div>
+
+          <div class="work-rail" id="workRail" aria-label="作品轮播">
+            <article class="glass-card work-card">
+              <button class="work-thumb" type="button" data-title="窗边短片视觉" data-desc="用作开场视频同系列的画面延展，可替换成你的短片截图、海报或概念图。">
+                <svg viewBox="0 0 640 420" role="img" aria-label="窗边短片视觉占位图">
+                  <defs>
+                    <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+                      <stop offset="0" stop-color="#fff4fb" />
+                      <stop offset="0.55" stop-color="#cdefff" />
+                      <stop offset="1" stop-color="#ffe0ef" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="640" height="420" fill="url(#g1)" />
+                  <circle cx="475" cy="152" r="92" fill="#ffe6d8" />
+                  <circle cx="450" cy="140" r="58" fill="#6f5f82" />
+                  <path d="M390 330c30-92 148-96 180 0z" fill="#91d8ff" />
+                  <rect x="52" y="58" width="220" height="280" rx="28" fill="#ffffff" opacity=".55" />
+                  <path d="M84 110h156M84 160h108M84 210h136" stroke="#7bbfe4" stroke-width="16" stroke-linecap="round" opacity=".75" />
+                  <path d="M0 380c124-62 238-42 332-2s185 48 308-8v50H0z" fill="#ffffff" opacity=".58" />
+                </svg>
+              </button>
+              <div class="work-body">
+                <h3>窗边短片视觉</h3>
+                <p>预留给视频封面、关键帧或动态影像作品。点击卡片可查看放大预览。</p>
+                <div class="chip-row"><span class="chip">Video</span><span class="chip">Anime</span><span class="chip">Hero</span></div>
+              </div>
+            </article>
+
+            <article class="glass-card work-card">
+              <button class="work-thumb" type="button" data-title="梦境 App 视觉" data-desc="适合放移动端界面、产品设计或交互原型。">
+                <svg viewBox="0 0 640 420" role="img" aria-label="梦境 App 视觉占位图">
+                  <defs>
+                    <linearGradient id="g2" x1="0" x2="1" y1="0" y2="1">
+                      <stop offset="0" stop-color="#dffdf0" />
+                      <stop offset=".5" stop-color="#f4e7ff" />
+                      <stop offset="1" stop-color="#fff0bd" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="640" height="420" fill="url(#g2)" />
+                  <rect x="204" y="38" width="232" height="344" rx="42" fill="#2c3440" opacity=".86" />
+                  <rect x="220" y="62" width="200" height="296" rx="30" fill="#fffafd" />
+                  <circle cx="320" cy="156" r="56" fill="#ff9fca" opacity=".85" />
+                  <rect x="250" y="236" width="140" height="18" rx="9" fill="#91d8ff" />
+                  <rect x="270" y="268" width="100" height="14" rx="7" fill="#91e5c7" />
+                  <circle cx="168" cy="118" r="34" fill="#fff" opacity=".65" />
+                  <circle cx="488" cy="296" r="48" fill="#fff" opacity=".6" />
+                </svg>
+              </button>
+              <div class="work-body">
+                <h3>梦境 App 视觉</h3>
+                <p>用于展示 App 首页、组件库、动效原型或产品故事线。</p>
+                <div class="chip-row"><span class="chip">UI</span><span class="chip">Prototype</span><span class="chip">Mobile</span></div>
+              </div>
+            </article>
+
+            <article class="glass-card work-card">
+              <button class="work-thumb" type="button" data-title="角色设定集" data-desc="适合放角色立绘、设定稿、三视图或插画合集。">
+                <svg viewBox="0 0 640 420" role="img" aria-label="角色设定集占位图">
+                  <rect width="640" height="420" fill="#fff7ef" />
+                  <circle cx="320" cy="185" r="120" fill="#ffd5e6" />
+                  <path d="M230 358c20-118 160-118 180 0z" fill="#c9b6ff" />
+                  <circle cx="320" cy="156" r="70" fill="#ffe1cf" />
+                  <path d="M244 150c30-88 128-108 176-18-14-70-142-112-176 18z" fill="#58465d" />
+                  <circle cx="294" cy="164" r="7" fill="#26313d" />
+                  <circle cx="346" cy="164" r="7" fill="#26313d" />
+                  <path d="M132 78h84M124 118h132M468 92h62M454 132h94" stroke="#91d8ff" stroke-width="14" stroke-linecap="round" />
+                  <rect x="76" y="260" width="120" height="82" rx="22" fill="#91e5c7" opacity=".72" />
+                  <rect x="444" y="246" width="122" height="96" rx="22" fill="#ffe38f" opacity=".82" />
+                </svg>
+              </button>
+              <div class="work-body">
+                <h3>角色设定集</h3>
+                <p>预留给原创角色、人设图、IP 设计或插画系列。</p>
+                <div class="chip-row"><span class="chip">Character</span><span class="chip">IP</span><span class="chip">Sketch</span></div>
+              </div>
+            </article>
+
+            <article class="glass-card work-card">
+              <button class="work-thumb" type="button" data-title="品牌主页概念" data-desc="适合放落地页、品牌官网、活动页与视觉系统案例。">
+                <svg viewBox="0 0 640 420" role="img" aria-label="品牌主页概念占位图">
+                  <defs>
+                    <linearGradient id="g4" x1="0" x2="1">
+                      <stop offset="0" stop-color="#1d2530" />
+                      <stop offset="1" stop-color="#596273" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="640" height="420" fill="url(#g4)" />
+                  <rect x="54" y="58" width="532" height="304" rx="34" fill="#ffffff" opacity=".12" />
+                  <path d="M96 132h190M96 178h138M96 236h90" stroke="#fff" stroke-width="18" stroke-linecap="round" opacity=".78" />
+                  <circle cx="450" cy="202" r="78" fill="#ff9fca" opacity=".88" />
+                  <circle cx="486" cy="164" r="52" fill="#91d8ff" opacity=".85" />
+                  <circle cx="410" cy="246" r="46" fill="#91e5c7" opacity=".85" />
+                </svg>
+              </button>
+              <div class="work-body">
+                <h3>品牌主页概念</h3>
+                <p>用于放商业官网、个人品牌页或活动专题页案例。</p>
+                <div class="chip-row"><span class="chip">Web</span><span class="chip">Brand</span><span class="chip">Landing</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="characters">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="kicker">Character Cards</p>
+            <h2>角色展示卡片，适合放人设与系列作品。</h2>
+          </div>
+          <p class="section-note">
+            鼠标悬停会上浮和发光；移动端会保留点击与滑动体验，减少复杂遮挡。
+          </p>
+        </div>
+        <div class="characters-grid">
+          <article class="glass-card character-card" data-reveal>
+            <div class="character-figure"></div>
+            <h3>晨光绘师</h3>
+            <p>柔和、温暖、擅长把日常画面做成有呼吸感的视觉故事。</p>
+          </article>
+          <article class="glass-card character-card" data-reveal>
+            <div class="character-figure"></div>
+            <h3>星轨工程师</h3>
+            <p>负责组件、交互、性能和动效节奏，让画面轻盈运行。</p>
+          </article>
+          <article class="glass-card character-card" data-reveal>
+            <div class="character-figure"></div>
+            <h3>月影策展人</h3>
+            <p>把作品归档为清晰叙事，让访问者快速理解亮点。</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="skills">
+        <div class="section-head" data-reveal>
+          <div>
+            <p class="kicker">Skills</p>
+            <h2>动态技能进度条与时间线。</h2>
+          </div>
+          <p class="section-note">
+            进入视口后自动增长，适合作为简历页能力概览。数值和项目名称都可直接改。
+          </p>
+        </div>
+
+        <div class="skills-grid">
+          <article class="glass-card skill-card" data-reveal>
+            <ul class="skill-list">
+              <li class="skill-item">
+                <div class="skill-meta"><span>HTML / CSS / JS</span><span>94%</span></div>
+                <div class="progress-track"><div class="progress-bar" data-progress="94"></div></div>
+              </li>
+              <li class="skill-item">
+                <div class="skill-meta"><span>Canvas 动效</span><span>88%</span></div>
+                <div class="progress-track"><div class="progress-bar" data-progress="88"></div></div>
+              </li>
+              <li class="skill-item">
+                <div class="skill-meta"><span>视觉设计</span><span>91%</span></div>
+                <div class="progress-track"><div class="progress-bar" data-progress="91"></div></div>
+              </li>
+              <li class="skill-item">
+                <div class="skill-meta"><span>响应式体验</span><span>90%</span></div>
+                <div class="progress-track"><div class="progress-bar" data-progress="90"></div></div>
+              </li>
+            </ul>
+          </article>
+
+          <article class="glass-card timeline-card" data-reveal>
+            <div class="timeline">
+              <article>
+                <time>2026</time>
+                <div>
+                  <h3>动态个人作品集</h3>
+                  <p>将视频、Canvas、滚动动画和作品预览整合成单页官网。</p>
+                </div>
+              </article>
+              <article>
+                <time>2025</time>
+                <div>
+                  <h3>视觉系统与互动页面</h3>
+                  <p>沉淀卡片、弹窗、导航、表单和数据展示模块。</p>
+                </div>
+              </article>
+              <article>
+                <time>2024</time>
+                <div>
+                  <h3>从静态展示到动态体验</h3>
+                  <p>建立从视觉风格到前端实现的完整工作流。</p>
+                </div>
+              </article>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="contact">
+        <div class="contact-wrap">
+          <article class="glass-card contact-card" data-reveal>
+            <p class="kicker">Contact</p>
+            <h2>想替换成真实资料？</h2>
+            <p>
+              你可以把姓名、作品卡片、视频路径、技能数值和联系方式直接改成自己的。表单为前端演示，不会真的发送。
+            </p>
+            <div class="contact-actions">
+              <a class="btn primary" href="mailto:hello@example.com">hello@example.com</a>
+              <a class="btn" href="#home">回到开头</a>
+            </div>
+          </article>
+
+          <form class="glass-card contact-card contact-form" id="contactForm" data-reveal>
+            <label class="field">
+              <span>你的名字</span>
+              <input name="name" placeholder="例如：林知夏" autocomplete="name" />
+            </label>
+            <label class="field">
+              <span>联系方式</span>
+              <input name="email" type="email" placeholder="name@example.com" autocomplete="email" />
+            </label>
+            <label class="field">
+              <span>留言</span>
+              <textarea name="message" rows="5" placeholder="想聊聊作品集、动效页面或视觉包装..."></textarea>
+            </label>
+            <button class="btn primary" type="submit">发送演示消息</button>
+            <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <strong>Hikari Portfolio</strong>
+        <span>Single-file HTML · Canvas particles · Pastel anime visual · No external dependency</span>
+      </div>
+    </footer>
+
+    <button class="icon-btn back-top" id="backTop" type="button" aria-label="返回顶部">↑</button>
+
+    <div class="preview-modal" id="previewModal" aria-hidden="true">
+      <button class="icon-btn modal-close" id="modalClose" type="button" aria-label="关闭预览">×</button>
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-visual" id="modalVisual"></div>
+        <div class="modal-copy">
+          <h3 id="modalTitle">作品预览</h3>
+          <p id="modalDesc">作品说明</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /*
+        原生 JS 模块：
+        - Canvas 粒子背景与鼠标星光
+        - 导航高亮、滚动进度、返回顶部
+        - 视差与滚动渐显
+        - 作品轮播、触摸滑动、图片预览弹窗
+        - 数字计数、技能进度、深色模式、联系表单演示
+      */
+
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const root = document.documentElement;
+      const body = document.body;
+      const canvas = document.getElementById("particleCanvas");
+      const ctx = canvas.getContext("2d", { alpha: true });
+      const cursorGlow = document.getElementById("cursorGlow");
+      const header = document.getElementById("siteHeader");
+      const progress = document.getElementById("scrollProgress");
+      const backTop = document.getElementById("backTop");
+      const heroVideo = document.getElementById("heroVideo");
+      const videoToggle = document.getElementById("videoToggle");
+      const themeToggle = document.getElementById("themeToggle");
+      const navLinks = [...document.querySelectorAll(".nav-links a")];
+      const sections = navLinks.map((link) => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+      const revealItems = [...document.querySelectorAll("[data-reveal]")];
+      const parallaxItems = [...document.querySelectorAll("[data-parallax]")];
+      const counters = [...document.querySelectorAll("[data-count]")];
+      const progressBars = [...document.querySelectorAll("[data-progress]")];
+      const workRail = document.getElementById("workRail");
+      const prevWork = document.getElementById("prevWork");
+      const nextWork = document.getElementById("nextWork");
+      const previewModal = document.getElementById("previewModal");
+      const modalVisual = document.getElementById("modalVisual");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalDesc = document.getElementById("modalDesc");
+      const modalClose = document.getElementById("modalClose");
+      const contactForm = document.getElementById("contactForm");
+      const formStatus = document.getElementById("formStatus");
+
+      const pointer = {
+        x: window.innerWidth / 2,
+        y: window.innerHeight / 2,
+        active: false,
+      };
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let particles = [];
+      let sparks = [];
+      let lastSparkTime = 0;
+      let rafPending = false;
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        createParticles();
+      }
+
+      function createParticles() {
+        const count = prefersReducedMotion ? 28 : Math.min(120, Math.max(48, Math.floor((width * height) / 17000)));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.9 + 0.7,
+          vx: (Math.random() - 0.5) * 0.42,
+          vy: (Math.random() - 0.5) * 0.42,
+          hue: Math.random() > 0.5 ? "255,159,202" : "145,216,255",
+          phase: Math.random() * Math.PI * 2,
+        }));
+      }
+
+      function spawnSpark(x, y) {
+        const now = performance.now();
+        if (now - lastSparkTime < 22 || prefersReducedMotion) return;
+        lastSparkTime = now;
+        for (let i = 0; i < 3; i += 1) {
+          sparks.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: (Math.random() - 0.9) * 2.2,
+            life: 1,
+            size: Math.random() * 2.4 + 1.4,
+            hue: Math.random() > 0.5 ? "255,227,143" : "255,159,202",
+          });
+        }
+        if (sparks.length > 120) sparks.splice(0, sparks.length - 120);
+      }
+
+      function drawParticles() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.globalCompositeOperation = "lighter";
+
+        particles.forEach((p, index) => {
+          p.phase += 0.012;
+          p.x += p.vx + Math.cos(p.phase) * 0.06;
+          p.y += p.vy + Math.sin(p.phase) * 0.06;
+
+          const dx = pointer.x - p.x;
+          const dy = pointer.y - p.y;
+          const distance = Math.hypot(dx, dy);
+          if (pointer.active && distance < 150) {
+            const force = (150 - distance) / 150;
+            p.x -= dx * force * 0.012;
+            p.y -= dy * force * 0.012;
+          }
+
+          if (p.x < -20) p.x = width + 20;
+          if (p.x > width + 20) p.x = -20;
+          if (p.y < -20) p.y = height + 20;
+          if (p.y > height + 20) p.y = -20;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.hue}, 0.42)`;
+          ctx.fill();
+
+          for (let j = index + 1; j < particles.length; j += 1) {
+            const q = particles[j];
+            const gap = Math.hypot(p.x - q.x, p.y - q.y);
+            if (gap < 112) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(180, 205, 230, ${0.12 * (1 - gap / 112)})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        });
+
+        sparks.forEach((s) => {
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vy += 0.02;
+          s.life -= 0.025;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size * Math.max(s.life, 0), 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${s.hue}, ${Math.max(s.life, 0)})`;
+          ctx.fill();
+        });
+        sparks = sparks.filter((s) => s.life > 0);
+
+        ctx.globalCompositeOperation = "source-over";
+        requestAnimationFrame(drawParticles);
+      }
+
+      function updatePointer(event) {
+        pointer.active = true;
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        root.style.setProperty("--mouse-x", `${event.clientX}px`);
+        root.style.setProperty("--mouse-y", `${event.clientY}px`);
+        cursorGlow.style.opacity = "1";
+        cursorGlow.style.transform = `translate3d(${event.clientX - 130}px, ${event.clientY - 130}px, 0)`;
+        spawnSpark(event.clientX, event.clientY);
+      }
+
+      function updateScrollState() {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const ratio = window.scrollY / maxScroll;
+        progress.style.transform = `scaleX(${ratio})`;
+        header.classList.toggle("is-scrolled", window.scrollY > 18);
+        backTop.classList.toggle("is-visible", window.scrollY > window.innerHeight * 0.7);
+
+        parallaxItems.forEach((item) => {
+          const speed = Number(item.dataset.parallax || 0);
+          const rect = item.getBoundingClientRect();
+          const offset = (rect.top - window.innerHeight / 2) * speed;
+          item.style.transform = `translate3d(0, ${offset}px, 0)`;
+        });
+      }
+
+      function requestScrollUpdate() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          updateScrollState();
+          rafPending = false;
+        });
+      }
+
+      function animateCounter(el) {
+        if (el.dataset.done) return;
+        el.dataset.done = "true";
+        const target = Number(el.dataset.count || 0);
+        const duration = 1100;
+        const start = performance.now();
+        const step = (now) => {
+          const progressValue = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progressValue, 3);
+          el.textContent = Math.round(target * eased);
+          if (progressValue < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      function setupObservers() {
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add("is-visible");
+              if (entry.target.querySelector("[data-count]")) {
+                entry.target.querySelectorAll("[data-count]").forEach(animateCounter);
+              }
+              revealObserver.unobserve(entry.target);
+            });
+          },
+          { threshold: 0.16 },
+        );
+        revealItems.forEach((item) => revealObserver.observe(item));
+
+        const counterObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                animateCounter(entry.target);
+                counterObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.5 },
+        );
+        counters.forEach((counter) => counterObserver.observe(counter));
+
+        const skillObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              progressBars.forEach((bar) => {
+                bar.style.width = `${bar.dataset.progress}%`;
+              });
+              skillObserver.disconnect();
+            });
+          },
+          { threshold: 0.28 },
+        );
+        const skillSection = document.getElementById("skills");
+        if (skillSection) skillObserver.observe(skillSection);
+
+        const navObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              const id = `#${entry.target.id}`;
+              navLinks.forEach((link) => link.classList.toggle("is-active", link.getAttribute("href") === id));
+            });
+          },
+          { rootMargin: "-42% 0px -52% 0px", threshold: 0 },
+        );
+        sections.forEach((section) => navObserver.observe(section));
+      }
+
+      function setupCarousel() {
+        const step = () => Math.max(280, Math.floor(workRail.clientWidth * 0.78));
+        prevWork.addEventListener("click", () => workRail.scrollBy({ left: -step(), behavior: "smooth" }));
+        nextWork.addEventListener("click", () => workRail.scrollBy({ left: step(), behavior: "smooth" }));
+
+        let startX = 0;
+        let startScroll = 0;
+        workRail.addEventListener("pointerdown", (event) => {
+          startX = event.clientX;
+          startScroll = workRail.scrollLeft;
+          workRail.setPointerCapture(event.pointerId);
+        });
+
+        workRail.addEventListener("pointermove", (event) => {
+          if (!workRail.hasPointerCapture(event.pointerId)) return;
+          workRail.scrollLeft = startScroll - (event.clientX - startX);
+        });
+
+        workRail.addEventListener("pointerup", (event) => {
+          if (workRail.hasPointerCapture(event.pointerId)) workRail.releasePointerCapture(event.pointerId);
+        });
+      }
+
+      function setupModal() {
+        document.querySelectorAll(".work-thumb").forEach((button) => {
+          button.addEventListener("click", () => {
+            modalVisual.innerHTML = button.innerHTML;
+            modalTitle.textContent = button.dataset.title || "作品预览";
+            modalDesc.textContent = button.dataset.desc || "这里可以写作品简介。";
+            previewModal.classList.add("is-open");
+            previewModal.setAttribute("aria-hidden", "false");
+          });
+        });
+
+        const closeModal = () => {
+          previewModal.classList.remove("is-open");
+          previewModal.setAttribute("aria-hidden", "true");
+          modalVisual.innerHTML = "";
+        };
+
+        modalClose.addEventListener("click", closeModal);
+        previewModal.addEventListener("click", (event) => {
+          if (event.target === previewModal) closeModal();
+        });
+        window.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && previewModal.classList.contains("is-open")) closeModal();
+        });
+      }
+
+      function setupControls() {
+        themeToggle.addEventListener("click", () => {
+          body.classList.toggle("dark");
+          localStorage.setItem("portfolio-theme", body.classList.contains("dark") ? "dark" : "light");
+        });
+
+        videoToggle.addEventListener("click", async () => {
+          if (heroVideo.paused) {
+            await heroVideo.play().catch(() => {});
+            videoToggle.textContent = "⏯";
+          } else {
+            heroVideo.pause();
+            videoToggle.textContent = "▶";
+          }
+        });
+
+        backTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+        contactForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          formStatus.textContent = "已生成演示消息：这里可接入真实后端或邮件服务。";
+          contactForm.reset();
+        });
+      }
+
+      function init() {
+        if (localStorage.getItem("portfolio-theme") === "dark") {
+          body.classList.add("dark");
+        }
+
+        resizeCanvas();
+        drawParticles();
+        setupObservers();
+        setupCarousel();
+        setupModal();
+        setupControls();
+        updateScrollState();
+
+        window.addEventListener("resize", resizeCanvas, { passive: true });
+        window.addEventListener("scroll", requestScrollUpdate, { passive: true });
+        window.addEventListener("pointermove", updatePointer, { passive: true });
+        window.addEventListener("pointerleave", () => {
+          pointer.active = false;
+          cursorGlow.style.opacity = "0";
+        });
+
+        heroVideo.play().catch(() => {
+          videoToggle.textContent = "▶";
+        });
+      }
+
+      init();
+    </script>
+  </body>
+</html>
