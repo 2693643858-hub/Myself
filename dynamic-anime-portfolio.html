@@ -10,7 +10,7 @@
         单文件说明：
         1. 本页面无外部 CSS/JS/CDN 依赖，适合直接双击打开。
         2. Tailwind 通常需要构建或 CDN；为满足“禁止外部资源链接”，这里使用内置工具化 CSS 与组件样式实现同类布局效果。
-        3. 开场视频引用本地随站点发布的 assets/hero-video.mp4；若换视频，请替换该文件。
+        3. 开场视频引用本地随站点发布的 assets/hero-video.mp4；若换视频，请替换该文件并更新版本参数。
       */
 
       :root {
@@ -1282,10 +1282,10 @@
     <main>
       <section class="hero" id="home">
         <div class="hero-fallback" aria-hidden="true"></div>
-        <!-- VIDEO_SRC：替换 assets/hero-video.mp4 即可换成你的开场视频。 -->
+        <!-- VIDEO_SRC：替换 assets/hero-video.mp4 即可换成你的开场视频；?v= 用于刷新浏览器缓存。 -->
         <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="metadata">
           <source
-            src="assets/hero-video.mp4"
+            src="assets/hero-video.mp4?v=20260621-6132"
             type="video/mp4"
           />
           你的浏览器不支持视频播放。
